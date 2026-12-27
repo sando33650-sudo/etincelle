@@ -4,11 +4,12 @@
    Partout, la couleur dit la qualité : commun, rare, épique, légendaire. */
 const RES = {
   scrap: ['ferraille', '#c9d3de', 'de la ferraille'], sap: ['sève', '#86d63a', 'de la sève'], ice: ['givre', '#7fdcff', 'du givre'],
-  amber: ['ambre', '#ffb52e', 'de l’ambre'], ember: ['braise', '#ff5a2e', 'de la braise'], star: ['étoiles', '#ffe98a', 'des étoiles']
+  amber: ['ambre', '#ffb52e', 'de l’ambre'], ember: ['braise', '#ff5a2e', 'de la braise'], star: ['étoiles', '#ffe98a', 'des étoiles'],
+  heart: ['cœur', '#ff5a7a', 'un cœur']
 };
 const RARES = ['sap', 'ice', 'amber', 'ember', 'star'];
 // À quoi sert chaque ressource, en une phrase
-const USE = { scrap: 'La monnaie de la forge : armes, améliorations, niveaux, places en plus.', sap: 'Donne le Venin à une arme : les dégâts continuent après le coup.', ice: 'Donne le Givre à une arme : elle ralentit, puis gèle.', amber: 'Donne la Foudre à une arme : chaque coup saute sur un voisin.', ember: 'Donne le Feu à une arme : elle brûle longtemps.', star: 'Donne l’Astral à une arme : 60 % de dégâts en plus. Il en faut aussi une pour passer une arme au niveau 4.' };
+const USE = { heart: 'Rend des vies tout de suite. Il en tombe plus souvent quand tu es blessé.', scrap: 'La monnaie de la forge : armes, améliorations, niveaux, places en plus.', sap: 'Donne le Venin à une arme : les dégâts continuent après le coup.', ice: 'Donne le Givre à une arme : elle ralentit, puis gèle.', amber: 'Donne la Foudre à une arme : chaque coup saute sur un voisin.', ember: 'Donne le Feu à une arme : elle brûle longtemps.', star: 'Donne l’Astral à une arme : 60 % de dégâts en plus. Il en faut aussi une pour passer une arme au niveau 4.' };
 const TIER = [{ n: 'commun', c: '#9db4be' }, { n: 'rare', c: '#3fa9ff' }, { n: 'épique', c: '#b86bff' }, { n: 'légendaire', c: '#ff9a2e' }];
 
 /* Trempes : une par arme. Chaque ressource rare donne un élément. */
@@ -180,12 +181,12 @@ const ONCE = ['prism', 'ashes', 'bench', 'weak', 'belt'];
 const FOE = {
   puce:   { n: 'Puce', r: 10, hp: 11, sp: 50, dmg: 8, drop: 'scrap', q: 1 },
   mouche: { n: 'Mouche', r: 9, hp: 9, sp: 66, dmg: 7, drop: 'sap', q: .3, fly: 14 },
-  scara:  { n: 'Scarabée', r: 16, hp: 60, sp: 36, dmg: 14, drop: 'scrap', q: 3, plus: ['ice', .8] },
-  crach:  { n: 'Cracheur', r: 13, hp: 30, sp: 38, dmg: 9, drop: 'sap', q: 1, ai: 'shoot' },
+  scara:  { n: 'Scarabée', r: 16, hp: 48, sp: 36, dmg: 14, drop: 'scrap', q: 3, plus: ['ice', .8] },
+  crach:  { n: 'Cracheur', r: 13, hp: 18, sp: 38, dmg: 9, drop: 'sap', q: 1, ai: 'shoot' },
   spore:  { n: 'Spore', r: 13, hp: 30, sp: 42, dmg: 9, drop: 'sap', q: .45, split: 1 },
   mini:   { n: 'Sporule', r: 7, hp: 8, sp: 64, dmg: 5, drop: 'scrap', q: .5 },
-  frelon: { n: 'Frelon', r: 11, hp: 24, sp: 56, dmg: 11, drop: 'amber', q: .7, fly: 18, ai: 'dash' },
-  golem:  { n: 'Golem', r: 21, hp: 150, sp: 27, dmg: 19, drop: 'ice', q: 2, plus: ['ember', .35] },
+  frelon: { n: 'Frelon', r: 11, hp: 19, sp: 56, dmg: 11, drop: 'amber', q: .7, fly: 18, ai: 'dash' },
+  golem:  { n: 'Golem', r: 21, hp: 105, sp: 27, dmg: 19, drop: 'ice', q: 2, plus: ['ember', .35] },
   oursin: { n: 'Oursin', r: 12, hp: 24, sp: 54, dmg: 9, drop: 'amber', q: .6, ai: 'bomb' }
 };
 
