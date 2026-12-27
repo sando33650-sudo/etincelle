@@ -1,6 +1,6 @@
 # Étincelle
 
-Jeu d'action à l'horizontale pour iPhone, iPad, Android et ordinateur. Un petit forgeron entouré d'armes qui tirent seules affronte des hordes. Entre les vagues, à la forge, on achète des armes, on monte des mécanismes dessus et on les trempe dans des éléments.
+Jeu d'action à l'horizontale pour iPhone, iPad, Android et ordinateur. Un petit forgeron entouré d'armes qui tirent seules affronte des hordes. Entre les vagues, à la forge, on achète des armes, on pose des améliorations dessus et on les trempe dans des éléments.
 
 ## Installer
 
@@ -8,7 +8,7 @@ Jeu d'action à l'horizontale pour iPhone, iPad, Android et ordinateur. Un petit
 - Android : ouvrir la page dans Chrome, toucher « Installer ».
 - Ordinateur : ouvrir la page dans Chrome ou Edge, cliquer sur l'icône d'installation à droite de l'adresse.
 
-Au premier lancement, garder internet quelques secondes. Ensuite le jeu marche sans connexion.
+Au premier lancement, garder internet quelques secondes. Ensuite le jeu marche sans connexion. La musique (environ 10 Mo) se télécharge juste après, en arrière-plan ; elle est gardée elle aussi.
 
 La progression reste sur l'appareil. Pour l'emporter ailleurs : Réglages, Ma progression, Copier mon code.
 
@@ -18,4 +18,4 @@ Le jeu n'envoie aucune donnée et ne contient ni publicité ni achat.
 
 Pages statiques, sans étape de construction. `sw.js` garde le jeu sur l'appareil : sa liste de fichiers et son numéro de version changent à chaque mise à jour.
 
-Composants tiers : [three.js r128](https://threejs.org) (licence MIT, `vendor/LICENCE-three.txt`), polices Lilita One et Figtree (licence SIL OFL 1.1, `fonts/`).
+Composants tiers : [three.js r128](https://threejs.org) (licence MIT, `vendor/LICENCE-three.txt`), polices Lilita One et Figtree (licence SIL OFL 1.1, `fonts/`), banque de sons Fluid R3 GM pour la musique (licence MIT, `musique/LICENCE-fluid.txt`).

@@ -1,12 +1,14 @@
 /* Étincelle : toutes les données de jeu (armes, mécanismes, trempes, objets, héros, régions, ennemis).
    Aucun accès à la page ici : ce fichier tourne aussi dans les tests.
-   Règle de lecture du jeu : une arme tire seule, un mécanisme se monte sur UNE arme, un objet aide TOUT le monde.
+   Règle de lecture du jeu : une arme tire seule, une amélioration (mécanisme) se pose sur UNE arme, un objet aide TOUT le monde.
    Partout, la couleur dit la qualité : commun, rare, épique, légendaire. */
 const RES = {
   scrap: ['ferraille', '#c9d3de', 'de la ferraille'], sap: ['sève', '#86d63a', 'de la sève'], ice: ['givre', '#7fdcff', 'du givre'],
   amber: ['ambre', '#ffb52e', 'de l’ambre'], ember: ['braise', '#ff5a2e', 'de la braise'], star: ['étoiles', '#ffe98a', 'des étoiles']
 };
 const RARES = ['sap', 'ice', 'amber', 'ember', 'star'];
+// À quoi sert chaque ressource, en une phrase
+const USE = { scrap: 'La monnaie de la forge : armes, améliorations, niveaux, places en plus.', sap: 'Donne le Venin à une arme : les dégâts continuent après le coup.', ice: 'Donne le Givre à une arme : elle ralentit, puis gèle.', amber: 'Donne la Foudre à une arme : chaque coup saute sur un voisin.', ember: 'Donne le Feu à une arme : elle brûle longtemps.', star: 'Donne l’Astral à une arme : 60 % de dégâts en plus. Il en faut aussi une pour passer une arme au niveau 4.' };
 const TIER = [{ n: 'commun', c: '#9db4be' }, { n: 'rare', c: '#3fa9ff' }, { n: 'épique', c: '#b86bff' }, { n: 'légendaire', c: '#ff9a2e' }];
 
 /* Trempes : une par arme. Chaque ressource rare donne un élément. */
@@ -120,7 +122,7 @@ const any = t => ARM[t] || MEC[t];
 /* Améliorations permanentes, achetées en lueurs */
 const MUT = {
   slot:  { n: 'Ceinture', max: 2, cost: 60, d: '+1 emplacement d’arme dès le départ' },
-  mech:  { n: 'Établi fin', max: 1, cost: 140, d: '+1 mécanisme sur chaque arme' },
+  mech:  { n: 'Établi fin', max: 1, cost: 140, d: '+1 trou d’amélioration sur chaque arme' },
   coat:  { n: 'Tablier épais', max: 5, cost: 20, d: '+12 vies' },
   purse: { n: 'Sacoche', max: 3, cost: 30, d: '+14 de ferraille au départ' },
   boots: { n: 'Bonnes bottes', max: 3, cost: 25, d: '+5 % de vitesse' },
@@ -169,7 +171,7 @@ const RELIC = {
   core:  { q: 3, n: 'Cœur en fusion', s: { rate: 35, reg: -.5 } },
   ashes: { q: 3, n: 'Phénix', d: 'Une fois par voyage, tu te relèves', f: m => m.ashes = 1 },
   twin:  { q: 3, n: 'Deux étincelles', d: 'Toutes tes armes ont 35 % de chances de tirer deux fois', f: m => m.twin += .35 },
-  bench: { q: 3, n: 'Établi de poche', d: '+1 mécanisme sur chaque arme', f: m => m.sock += 1 },
+  bench: { q: 3, n: 'Établi de poche', d: '+1 trou d’amélioration sur chaque arme', f: m => m.sock += 1 },
   belt:  { q: 3, n: 'Grande ceinture', d: '+1 emplacement d’arme', slot: 1 }
 };
 const ONCE = ['prism', 'ashes', 'bench', 'weak', 'belt'];
