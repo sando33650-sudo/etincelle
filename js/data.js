@@ -9,16 +9,18 @@ const RES = {
 };
 const RARES = ['sap', 'ice', 'amber', 'ember', 'star'];
 // À quoi sert chaque ressource, en une phrase
-const USE = { heart: 'Rend des vies tout de suite. Il en tombe plus souvent quand tu es blessé.', scrap: 'La monnaie de la forge : armes, améliorations, niveaux, places en plus.', sap: 'Donne le Venin à une arme : les dégâts continuent après le coup.', ice: 'Donne le Givre à une arme : elle ralentit, puis gèle.', amber: 'Donne la Foudre à une arme : chaque coup saute sur un voisin.', ember: 'Donne le Feu à une arme : elle brûle longtemps.', star: 'Donne l’Astral à une arme : 60 % de dégâts en plus. Il en faut aussi une pour passer une arme au niveau 4.' };
+const USE = { heart: 'Rend des vies tout de suite. Il en tombe plus souvent quand tu es blessé.', scrap: 'La monnaie de la forge : armes, améliorations, niveaux, places en plus.', sap: 'Sert à donner le Venin à une arme : les dégâts continuent après le coup.', ice: 'Sert à donner le Givre à une arme : elle ralentit, puis gèle.', amber: 'Sert à donner la Foudre à une arme : chaque coup saute sur un voisin.', ember: 'Sert à donner le Feu à une arme : elle brûle longtemps.', star: 'Sert à donner l’Astral à une arme, l’élément qui frappe le plus fort. Il en faut aussi une pour passer une arme au niveau 4.' };
 const TIER = [{ n: 'commun', c: '#9db4be' }, { n: 'rare', c: '#3fa9ff' }, { n: 'épique', c: '#b86bff' }, { n: 'légendaire', c: '#ff9a2e' }];
 
-/* Trempes : une par arme. Chaque ressource rare donne un élément. */
+/* Éléments : un par arme, en trois rangs. Chaque ressource rare donne le sien.
+   cost : multiplie la quantité demandée, dmg : dégâts en plus, star : dégâts de l'Astral, pow : force de l'effet */
+const TREMPE = { max: 3, cost: [1, 1.8, 3], dmg: [0, 20, 50, 100], star: [0, 60, 130, 220], pow: [1, 1, 1.4, 1.9] }, ROM = ['', 'I', 'II', 'III'];
 const ELEM = {
-  sap:   { n: 'Venin', q: 10, c: '#86d63a', d: 'Les dégâts continuent après le coup' },
-  ice:   { n: 'Givre', q: 9, c: '#7fdcff', d: 'Ralentit, puis gèle' },
-  amber: { n: 'Foudre', q: 8, c: '#ffc93a', d: 'Chaque coup saute sur un voisin' },
-  ember: { n: 'Feu', q: 5, c: '#ff5a2e', d: 'Brûle longtemps' },
-  star:  { n: 'Astral', q: 3, c: '#fff0a8', d: '60 % de dégâts en plus' }
+  sap:   { n: 'Venin', le: 'le Venin', q: 10, c: '#86d63a', d: 'Les dégâts continuent après le coup' },
+  ice:   { n: 'Givre', le: 'le Givre', q: 9, c: '#7fdcff', d: 'Ralentit, puis gèle' },
+  amber: { n: 'Foudre', le: 'la Foudre', q: 8, c: '#ffc93a', d: 'Chaque coup saute sur un voisin' },
+  ember: { n: 'Feu', le: 'le Feu', q: 5, c: '#ff5a2e', d: 'Brûle longtemps' },
+  star:  { n: 'Astral', le: 'l’Astral', q: 3, c: '#fff0a8', d: 'Frappe plus fort que tous les autres' }
 };
 const REACT = [
   ['sap', 'ember', 'Déflagration', 'le venin explose autour de la cible'],
@@ -99,10 +101,13 @@ const ARM = {
   comet:  { n: 'Comète', f: 'energie', cost: 48, lock: 130, min: 3, cd: 3.2, dmg: 52, count: 1, hits: 3.6, d: 'Un astre s’abat sur la horde.',
     spec: [{ n: 'Pluie d’étoiles', d: '3 comètes de plus', count: 3, dmg: .55 }, { n: 'Extinction', d: 'Un impact colossal', area: 1.5, dmg: 1.4 }] }
 };
-const LVD = [0, 1, 1.55, 2.35, 3.6], MAXLV = 4, SPECLV = 3, SLOTS0 = 4, SLOTMAX = 8;
+// Une arme légendaire (niveau 4) lâche un coup de maître tous les quatre tirs
+const MASTER = { n: 4, x: 2.5 }, LVD = [0, 1, 1.65, 2.7, 4.6], MAXLV = 4, SPECLV = 3, SLOTS0 = 4, SLOTMAX = 8;
 
 /* Mécanismes : se montent sur une arme et ne changent qu'elle. v : valeur selon la qualité.
    Une arme porte autant de mécanismes que son niveau. */
+// Grands nombres : 1234, puis 12,3 k
+const nb = n => { n = Math.round(n); return n < 1e4 ? String(n) : (n < 1e5 ? (n / 1e3).toFixed(1).replace('.0', '').replace('.', ',') : Math.round(n / 1e3)) + ' k' };
 const pc = v => String(v).replace('.', ',');
 const MEC = {
   amp:    { n: 'Ampli', lock: 0, v: [25, 40, 60, 90], d: v => `Dégâts +${v} %` },
@@ -133,9 +138,15 @@ const MUT = {
 
 /* Héros */
 const HERO = {
-  suie:   { n: 'Suie', cost: 0, hp: 100, sp: 122, d: 'Solide sur ses appuis : immobile, ses armes tirent bien plus vite.', start: ['cannon', 'sword'], plant: 25 },
-  mousse: { n: 'Mousse', cost: 90, hp: 125, sp: 112, d: 'Ses trempes coûtent un tiers de moins et durent plus longtemps.', start: ['acid', 'tesla'], temper: .67, bag: { sap: 4 } },
-  zephyr: { n: 'Zéphyr', cost: 120, hp: 80, sp: 144, d: 'Son esquive recharge aussitôt toutes ses armes.', start: ['boomer', 'sling'], burst: 1 }
+  suie:   { n: 'Suie', cost: 0, hp: 110, sp: 122, d: 'Solide sur ses appuis : immobile, ses armes tirent bien plus vite.', start: ['cannon', 'sword'], plant: 25 },
+  mousse: { n: 'Mousse', cost: 90, hp: 115, sp: 112, d: 'Ses éléments coûtent un tiers de moins et durent plus longtemps.', start: ['acid', 'tesla'], temper: .67, bag: { sap: 4 } },
+  zephyr: { n: 'Zéphyr', cost: 120, hp: 95, sp: 144, d: 'Son esquive revient plus vite, et recharge aussitôt toutes ses armes.', start: ['boomer', 'sling'], burst: 1 },
+  // feat : l'exploit qui l'offre. Sans l'exploit, il s'achète en lueurs.
+  rouille:{ n: 'Rouille', cost: 160, hp: 130, sp: 108, d: 'Son esquive est une charge : elle écrase et assomme tout sur son passage.', start: ['hammer', 'cannon'], ram: 1, feat: { t: 'Bats l’Ermite', ok: s => s.far >= 1 } },
+  flocon: { n: 'Flocon', cost: 200, hp: 95, sp: 114, d: 'Un froid le suit partout : les ennemis proches ralentissent, puis gèlent.', start: ['frost', 'sling'], cold: 1, feat: { t: 'Bats la Reine des spores', ok: s => s.far >= 2 } },
+  croc:   { n: 'Croc', cost: 220, hp: 110, sp: 130, d: 'Vole la vie de ses victimes, mais ne se soigne pas entre les vagues.', start: ['sword', 'boomer'], thirst: 1, feat: { t: 'Vaincs 800 ennemis en un voyage', ok: s => (s.top || 0) >= 800 } },
+  luciole:{ n: 'Luciole', cost: 240, hp: 85, sp: 132, d: 'Critique +12 %. Ses critiques frappent ×3, et leurs victimes explosent.', start: ['spear', 'tesla'], keen: 1, feat: { t: 'Fais une série de 150', ok: s => (s.streak || 0) >= 150 } },
+  echo:   { n: 'Écho', cost: 300, hp: 100, sp: 122, d: 'Toutes ses armes tirent deux fois, mais elle n’en porte que quatre.', start: ['laser'], twin: 1, cap: 4, feat: { t: 'Rallume les quatre forges', ok: s => s.wins >= 1 } }
 };
 
 /* Objets, trouvés dans les coffres. q : qualité, s : caractéristiques, f : effet spécial décrit par d */
@@ -192,18 +203,18 @@ const FOE = {
 
 /* Régions du voyage */
 const REGION = [
-  { id: 'desert', n: 'Désert de sel', boss: 'L’Ermite', pool: [['puce', 6], ['mouche', 3], ['scara', 1.2]], bhp: 6500, atk: ['charge', 'ring', 'summon'], minion: 'puce', sp: 46, vein: ['sap', 'ice'] },
-  { id: 'forest', n: 'Bois des spores', boss: 'La Reine des spores', pool: [['spore', 4], ['mouche', 3], ['crach', 1.4], ['puce', 3]], bhp: 34000, atk: ['bombs', 'summon', 'spiral'], minion: 'spore', sp: 30, vein: ['sap', 'amber'] },
-  { id: 'canyon', n: 'Canyon de cristal', boss: 'Le Colosse', pool: [['frelon', 2.6], ['puce', 4], ['golem', .8], ['crach', 1.3], ['scara', 1.5]], bhp: 85000, atk: ['bombs', 'charge', 'ring'], minion: 'frelon', sp: 36, vein: ['ice', 'amber', 'ember'] },
-  { id: 'reef', n: 'Récif de l’océan', boss: 'Le Kraken', pool: [['oursin', 3], ['mouche', 3], ['spore', 2], ['frelon', 2], ['golem', 1]], bhp: 210000, atk: ['tentacles', 'spiral', 'charge', 'summon'], minion: 'oursin', sp: 34, vein: ['amber', 'ember'] }
+  { id: 'desert', n: 'Désert de sel', boss: 'L’Ermite', pool: [['puce', 6], ['mouche', 3], ['scara', 1.2]], bhp: 11000, atk: ['charge', 'ring', 'summon'], minion: 'puce', sp: 46, vein: ['sap', 'ice'] },
+  { id: 'forest', n: 'Bois des spores', boss: 'La Reine des spores', pool: [['spore', 4], ['mouche', 3], ['crach', 1.4], ['puce', 3]], bhp: 90000, atk: ['bombs', 'summon', 'spiral'], minion: 'spore', sp: 30, vein: ['sap', 'amber'] },
+  { id: 'canyon', n: 'Canyon de cristal', boss: 'Le Colosse', pool: [['frelon', 2.6], ['puce', 4], ['golem', .8], ['crach', 1.3], ['scara', 1.5]], bhp: 270000, atk: ['bombs', 'charge', 'ring'], minion: 'frelon', sp: 36, vein: ['ice', 'amber', 'ember'] },
+  { id: 'reef', n: 'Récif de l’océan', boss: 'Le Kraken', pool: [['oursin', 3], ['mouche', 3], ['spore', 2], ['frelon', 2], ['golem', 1]], bhp: 720000, atk: ['tentacles', 'spiral', 'charge', 'summon'], minion: 'oursin', sp: 34, vein: ['amber', 'ember'] }
 ];
 const WAVES = [24, 28, 32, 36], NW = WAVES.length + 1; // la dernière vague est le gardien
 
 /* Portes : ce que l'on choisit d'affronter ensuite */
 const DOOR = {
-  vein:  { n: 'Filons', d: 'riche en ' },
-  chef:  { n: 'Chef de horde', d: 'dur, mais un coffre' },
-  star:  { n: 'Météorites', d: 'des étoiles à saisir' },
-  rich:  { n: 'Épaves', d: 'beaucoup de ferraille' },
-  calm:  { n: 'Source chaude', d: 'vague courte, +25 vies' }
+  vein:  { n: 'Filons', d: '' },
+  chef:  { n: 'Chef de horde', d: 'dur, mais un coffre : un objet au choix' },
+  star:  { n: 'Météorites', d: '' },
+  rich:  { n: 'Épaves', d: 'de la ferraille pour la boutique' },
+  calm:  { n: 'Source chaude', d: 'vague courte, et 25 vies rendues' }
 };
