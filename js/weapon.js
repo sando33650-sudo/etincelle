@@ -25,9 +25,11 @@ const WEAPON = (() => {
       if (c.k === 'amp') k.dmg += v; if (c.k === 'gear') k.rate += v; if (c.k === 'lens') k.area += v; if (c.k === 'pin') k.crit += v; if (c.k === 'dup') k.dup += v / 100;
       if (c.k === 'fan') { k.fan += v; k.thin *= .8 } if (c.k === 'ram') k.ram += v / 100; if (c.k === 'bounce') k.bounce += v / 100; if (c.k === 'cap') k.cap = k.cap ? k.cap + v - 1 : v; if (c.k === 'fang') k.fang += v / 100 }
     const n0 = d.count || 1, n1 = Math.max(1, n0 + (sp.count || 0)), el = elem(w), rk = rank(w), rk2 = w.el2 ? rank(w, w.el2) : 0, up = (k, r) => (k === 'star' ? TREMPE.star : TREMPE.dmg)[r] || 0, rs = {}; if (el) rs[el] = rk; if (w.el2) rs[w.el2] = rk2;
+    // Zone : au-delà de 160 %, l'arme grandit trois fois moins vite, et le surplus passe en partie dans ses dégâts. Une seule lame ne couvre jamais toute l'arène.
+    const wide = (sp.area || 1) * (1 + k.area / 100) * Math.max(.4, 1 + m.area / 100), reach = wide > 1.6 ? Math.min(2.6, 1.6 + (wide - 1.6) * .33) : wide;
     const s = { t: w.t, lv: w.lv, sp, el, rk, el2: w.el2 || null, rk2, rs, ep: TREMPE.pow[rk], pw: powers(w), n0, n: n1 + k.fan * Math.ceil(n1 / 2.5), f: 1,
-      dmg: d.dmg * LVD[w.lv] * (sp.dmg || 1) * (1 + k.dmg / 100) * k.thin * (1 + (up(w.el, rk) + up(w.el2, rk2)) / 100) * (1 + m.dmg / 100),
-      cd: d.cd / (1 + k.rate / 100) / Math.max(.3, 1 + m.rate / 100), area: (sp.area || 1) * (1 + k.area / 100) * Math.max(.4, 1 + m.area / 100),
+      dmg: d.dmg * LVD[w.lv] * (sp.dmg || 1) * (1 + k.dmg / 100) * k.thin * (1 + (up(w.el, rk) + up(w.el2, rk2)) / 100) * (1 + m.dmg / 100) * Math.pow(wide / reach, .5),
+      cd: d.cd / (1 + k.rate / 100) / Math.max(.3, 1 + m.rate / 100), area: reach,
       crit: (m.crit + k.crit + (rs.star > 2 ? 15 : 0)) / 100, critx: m.critx, dup: k.dup + (m.twin || 0), bounce: k.bounce, ram: k.ram, cap: k.cap, fang: k.fang }; s.q = one(s); return s }
   const master = s => s.lv >= MAXLV ? [MASTER.n10, MASTER.x10] : s.lv > 3 ? [MASTER.n, MASTER.x] : [0, 1];
   // Dégâts par seconde sur une seule cible, sans compter les éléments : la mesure des pouvoirs
