@@ -14,21 +14,22 @@ const TIER = [{ n: 'commun', c: '#9db4be' }, { n: 'rare', c: '#3fa9ff' }, { n: '
 // Qualité d'une arme selon son niveau, de 1 à 10
 const QLV = lv => lv < 5 ? lv - 1 : lv < 8 ? 4 : 5;
 
-/* Éléments : deux par arme, chacun en dix rangs. Chaque ressource rare donne le sien. Dès que deux éléments se rencontrent, ils fondent en un alliage.
+/* Éléments : deux par arme. Seuls ils ont leur effet, à deux ils se mélangent. Une seule puissance par arme, de 1 à 10 : chaque don la monte d'un cran.
    cost : multiplie la quantité demandée, sc : étoiles demandées, dmg : dégâts en plus, star : dégâts de l'Astral, pow : force de l'effet */
-const TREMPE = { max: 10, cost: [1, 1.6, 2.4, 3.2, 4, 5, 6, 7, 8, 10], sc: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12], dmg: [0, 20, 45, 80, 100, 120, 145, 170, 195, 225, 270], star: [0, 50, 100, 160, 190, 225, 260, 300, 340, 385, 450], pow: [1, 1, 1.4, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.4] }, ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const PAL = [3, 6, 9, 10]; // rangs qui donnent un pouvoir
+const TREMPE = { max: 10, cost: [1, 1.5, 2.1, 2.8, 3.6, 4.6, 6, 8, 10.5, 14], sc: [2, 2, 3, 4, 5, 6, 7, 8, 10, 12], dmg: [0, 20, 45, 80, 100, 120, 145, 170, 195, 225, 270], star: [0, 50, 100, 160, 190, 225, 260, 300, 340, 385, 450], pow: [1, 1, 1.4, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.4] };
+const PAL = [3, 6, 10]; // les trois étapes, les mêmes pour tous : attaque spéciale, transformation, puissance maximale
+const SPE = 5; // secondes entre deux attaques spéciales d'un mélange
 const ELEM = {
   sap:   { n: 'Venin', le: 'le Venin', q: 10, c: '#86d63a', d: 'Les dégâts continuent après le coup',
-    p: { 3: ['Flaque', 'un ennemi empoisonné qui tombe laisse une flaque de venin'], 6: ['Épidémie', 'à sa mort, son venin passe à deux voisins'], 9: ['Corrosion', 'les ennemis empoisonnés subissent 30 % de dégâts en plus'], 10: ['Peste', 'le venin agit deux fois plus vite, sans s’épuiser'] } },
+    p: { 3: ['Flaque', 'un ennemi empoisonné qui tombe laisse une flaque de venin'], 6: ['Épidémie', 'à sa mort, son venin passe à deux voisins'], 10: ['Peste', 'le venin agit deux fois plus vite, sans s’épuiser'] } },
   ice:   { n: 'Givre', le: 'le Givre', q: 9, c: '#7fdcff', d: 'Ralentit, puis gèle',
-    p: { 3: ['Morsure', 'elle gèle deux fois plus vite'], 6: ['Éclats', 'un ennemi gelé qui tombe vole en éclats et blesse ses voisins'], 9: ['Exécution', 'achève d’un coup un ennemi gelé sous un tiers de ses vies'], 10: ['Ère glaciaire', 'toutes les 5 secondes, une vague de froid gèle toute l’arène'] } },
+    p: { 3: ['Morsure', 'elle gèle deux fois plus vite'], 6: ['Éclats', 'un ennemi gelé qui tombe vole en éclats et blesse ses voisins'], 10: ['Ère glaciaire', 'toutes les 5 secondes, une vague de froid gèle toute l’arène'] } },
   amber: { n: 'Foudre', le: 'la Foudre', q: 8, c: '#ffc93a', d: 'Chaque coup saute sur un voisin',
-    p: { 3: ['Fourche', 'l’éclair saute sur deux ennemis'], 6: ['Surcharge', 'quatre sauts, et l’éclair étourdit'], 9: ['Ciel noir', 'la foudre tombe sans arrêt sur trois ennemis au hasard'], 10: ['Déluge', 'six sauts, et six éclairs tombent du ciel'] } },
+    p: { 3: ['Fourche', 'l’éclair saute sur deux ennemis'], 6: ['Surcharge', 'quatre sauts, et l’éclair étourdit'], 10: ['Déluge', 'six sauts, et six éclairs tombent du ciel'] } },
   ember: { n: 'Feu', le: 'le Feu', q: 5, c: '#ff5a2e', d: 'Brûle longtemps',
-    p: { 3: ['Brasier', 'un ennemi en feu qui tombe enflamme ses voisins'], 6: ['Déflagrant', 'chaque seconde, un coup explose dans la foule'], 9: ['Sol ardent', 'ces explosions laissent le sol en feu'], 10: ['Éruption', 'toutes les 3 secondes, une colonne de feu jaillit sous la foule'] } },
+    p: { 3: ['Brasier', 'un ennemi en feu qui tombe enflamme ses voisins'], 6: ['Déflagrant', 'chaque seconde, un coup explose dans la foule'], 10: ['Éruption', 'toutes les 3 secondes, une colonne de feu jaillit sous la foule'] } },
   star:  { n: 'Astral', le: 'l’Astral', q: 3, c: '#fff0a8', d: 'Frappe plus fort que tous les autres',
-    p: { 3: ['Œil céleste', 'critique +15 % pour cette arme'], 6: ['Constellation', 'chaque critique touche aussi un autre ennemi'], 9: ['Étoile filante', 'toutes les 2 secondes, une étoile s’abat sur la foule'], 10: ['Nova', 'toutes les 4 secondes, une nova balaie toute l’arène'] } }
+    p: { 3: ['Œil céleste', 'critique +15 % pour cette arme'], 6: ['Constellation', 'chaque critique touche aussi un autre ennemi'], 10: ['Nova', 'toutes les 4 secondes, une nova balaie toute l’arène'] } }
 };
 const REACT = [
   ['sap', 'ember', 'Déflagration', 'le venin explose autour de la cible'],
@@ -36,25 +37,25 @@ const REACT = [
   ['ice', 'ember', 'Vapeur', 'la cible prend 40 % de dégâts en plus pendant 3 s'],
   ['sap', 'amber', 'Contagion', 'le venin passe à tous les voisins']
 ];
-/* Alliages : deux éléments sur la même arme n'en font plus qu'un, tout neuf.
-   h : ce que fait chaque coup, e : son poids dans l'estimation, d : le pouvoir qui part tout seul, x : sa force, tg : cibles touchées,
-   ok / ko : le genre d'armes qui lui va, et celui où il se perd */
+/* Mélanges : deux éléments sur la même arme n'en font plus qu'un, tout neuf.
+   h : ce que fait chaque coup, e : son poids dans l'estimation. L'attaque spéciale : s son nom, d ce qu'elle fait, x sa force, tg cibles touchées.
+   ko : le genre d'armes qui ne l'aime pas */
 const FUSE = {
-  'sap+ice':    { n: 'Gel toxique', c: '#8fe8b4', h: 'Son venin mord bien plus fort tant que la cible est ralentie ou gelée', d: 'une brume glacée et empoisonnée s’installe sur la foule', e: .95, x: 2.6, tg: 4, ok: 'zone', ko: 'lourd' },
-  'sap+amber':  { n: 'Courant acide', c: '#d4f04a', h: 'Chaque coup saute sur deux voisins et les empoisonne', d: 'un long éclair empoisonne sept ennemis d’un coup', e: .95, x: 1.7, tg: 6, ok: 'rafale', ko: 'lourd' },
-  'sap+ember':  { n: 'Grisou', c: '#ffa53a', h: 'Chaque coup remplit la cible de gaz. Au quatrième, elle explose et gaze ses voisins', d: 'le gaz prend feu : cinq explosions en chaîne', e: 1, x: 1.5, tg: 9, ok: 'rafale', ko: 'lourd' },
-  'sap+star':   { n: 'Spores d’étoile', c: '#d9f58a', h: 'Chaque ennemi vaincu libère deux spores qui chassent les autres', d: 'des spores brillantes chassent leurs cibles', e: .8, x: 1.5, tg: 7, ok: 'rafale', ko: 'zone' },
-  'ice+amber':  { n: 'Tempête', c: '#8fb8ff', h: 'Ralentit, puis foudroie tout ce qui est ralenti', d: 'six éclairs glacés partent de toi et traversent l’arène', e: 1, x: 2, tg: 6, ok: 'ligne', ko: 'lourd' },
-  'ice+ember':  { n: 'Vapeur', c: '#cfe0ec', h: 'Chaque coup lâche un nuage brûlant. Dedans, les ennemis subissent 40 % de dégâts en plus, de toutes tes armes', d: 'la foule gèle, puis un geyser explose', e: .95, x: 3, tg: 5, ok: 'zone', ko: 'ligne' },
-  'ice+star':   { n: 'Aurore', c: '#8ff0dc', h: 'Les ennemis ralentis ou gelés subissent bien plus de critiques, qui éclatent sur leurs voisins', d: 'un anneau de glace part de toi, repousse, gèle et te rend des vies', e: .8, x: 2.6, tg: 5, ok: 'ligne', ko: 'zone' },
-  'amber+ember':{ n: 'Étincelle', c: '#ff8fc8', h: 'Un ennemi en feu crépite à chaque coup, frappe ses voisins et les enflamme', d: 'une boule de foudre roule à travers la horde', e: 1, x: .95, tg: 11, ok: 'ligne', ko: 'zone' },
-  'amber+star': { n: 'Jugement', c: '#ffe88a', h: 'Chaque critique appelle la foudre du ciel, deux fois plus forte sur les chefs et les gardiens', d: 'le ciel frappe les cinq ennemis les plus forts', e: .8, x: 3.6, tg: 5, ok: 'lourd', ko: 'rafale' },
-  'ember+star': { n: 'Soleil noir', c: '#ff8a4a', h: 'Un ennemi vaincu implose : il aspire ses voisins et les brûle', d: 'un astre sombre aspire la foule, puis explose', e: .95, x: 3.4, tg: 5, ok: 'lourd', ko: 'rafale' }
+  'sap+ice':    { n: 'Gel toxique', c: '#8fe8b4', h: 'Ralentit et empoisonne. Le poison mord bien plus fort sur un ennemi ralenti', s: 'Brume glacée', d: 'une brume empoisonnée gèle la foule', e: .95, x: 2.6, tg: 4, ko: 'lourd' },
+  'sap+amber':  { n: 'Courant acide', c: '#d4f04a', h: 'Chaque coup saute sur deux voisins et les empoisonne', s: 'Long éclair', d: 'un éclair empoisonne sept ennemis à la suite', e: .95, x: 1.7, tg: 6, ko: 'lourd' },
+  'sap+ember':  { n: 'Grisou', c: '#ffa53a', h: 'Chaque coup remplit l’ennemi de gaz. Au quatrième, il explose', s: 'Explosions en chaîne', d: 'le gaz prend feu : cinq explosions à la suite', e: 1, x: 1.5, tg: 9, ko: 'lourd' },
+  'sap+star':   { n: 'Spores d’étoile', c: '#d9f58a', h: 'Chaque ennemi vaincu libère deux spores qui chassent les autres', s: 'Nuée de spores', d: 'six grosses spores partent en chasse', e: .8, x: 1.5, tg: 7, ko: 'zone' },
+  'ice+amber':  { n: 'Tempête', c: '#8fb8ff', h: 'Ralentit, puis foudroie tout ce qui est ralenti', s: 'Six éclairs', d: 'six éclairs glacés partent de toi et traversent l’arène', e: 1, x: 2, tg: 6, ko: 'lourd' },
+  'ice+ember':  { n: 'Vapeur', c: '#cfe0ec', h: 'Chaque coup lâche un nuage brûlant. Dedans, les ennemis prennent 40 % de dégâts en plus', s: 'Cocotte-minute', d: 'la foule gèle, puis tout explose', e: .95, x: 3, tg: 5, ko: 'ligne' },
+  'ice+star':   { n: 'Aurore', c: '#8ff0dc', h: 'Ralentit. Les ennemis ralentis prennent bien plus de coups critiques', s: 'Anneau de glace', d: 'un anneau gèle et repousse tout autour de toi, et te rend des vies', e: .8, x: 2.6, tg: 5, ko: 'zone' },
+  'amber+ember':{ n: 'Étincelle', c: '#ff8fc8', h: 'Met le feu. Un ennemi en feu lance des éclairs sur ses voisins', s: 'Boule de foudre', d: 'une boule de foudre roule à travers la horde', e: 1, x: .95, tg: 11, ko: 'zone' },
+  'amber+star': { n: 'Jugement', c: '#ffe88a', h: 'Critique +12 %. Chaque coup critique fait tomber la foudre', s: 'Colère du ciel', d: 'le ciel frappe les cinq ennemis les plus forts', e: .8, x: 3.6, tg: 5, ko: 'rafale' },
+  'ember+star': { n: 'Soleil noir', c: '#ff8a4a', h: 'Un ennemi vaincu implose : il aspire ses voisins et les brûle', s: 'Astre sombre', d: 'un astre sombre aspire la foule, puis explose', e: .95, x: 3.4, tg: 5, ko: 'rafale' }
 };
-// Le genre de chaque arme décide de son accord avec un alliage. La recette de sa forme ultime est son accord parfait.
-const TRAIT = { rafale: 'frappe souvent', lourd: 'frappe rarement, mais fort', zone: 'couvre une zone', ligne: 'traverse la foule' };
-const ACC = [{ n: 'faible', x: .45, dmg: .85, c: '#ff8f7a' }, { n: 'correct', x: 1, dmg: 1, c: '#c9d3de' }, { n: 'bon', x: 1.35, dmg: 1.1, c: '#93ea6c' }, { n: 'parfait', x: 1.7, dmg: 1.2, c: '#ffe27a' }];
-/* Formes ultimes : une recette par arme. L'arme se transforme quand les deux éléments de la recette atteignent le rang III.
+// Chaque arme adore un seul mélange, celui qui la transforme. Elle n'aime pas ceux qui vont mal avec sa façon de frapper. x : force de l'effet, dmg : dégâts
+const TRAIT = { rafale: 'frappe vite et léger', lourd: 'frappe rarement', zone: 'couvre une zone', ligne: 'traverse la foule' };
+const ACC = [{ n: 'n’aime pas', x: .5, dmg: .9, c: '#ff8f7a', i: 'bof' }, { n: 'aime bien', x: 1.1, dmg: 1.04, c: '#93ea6c', i: 'oui' }, { n: 'adore', x: 1.7, dmg: 1.2, c: '#ffe27a', i: 'fan' }];
+/* Transformations : le mélange préféré de chaque arme. Elle se transforme quand ce mélange atteint la puissance 6.
    m : ce qu'elle gagne, comme une spécialité de plus ; also : [l'attaque en plus, tous les combien de tirs, sa force, combien] */
 const FORM = {
   cannon: { f: 'ember+star', n: 'Canon solaire', d: 'Un tir sur trois lâche un petit soleil qui broie la foule', m: { dmg: 1.2, big: 1.4 }, also: ['plasma', 3, .3, 1] },
@@ -79,9 +80,7 @@ const FORM = {
   hole:   { f: 'ember+star', n: 'Hypernova', d: 'En s’ouvrant, il crache trois gerbes de lave', m: { area: 1.2, dmg: 1.2 }, also: ['volcano', 1, .35, 3] },
   comet:  { f: 'ice+star', n: 'Grande Comète', d: 'Une comète de plus, et un impact plus large', m: { count: 1, area: 1.2 } }
 };
-const FORMRK = 3; // rang que les deux éléments doivent atteindre
-// Résonance : plusieurs armes qui portent le même élément se renforcent entre elles. v[n] : dégâts en plus avec n armes
-const RESO = [0, 0, 10, 22, 36, 52, 70];
+const FORMRK = 6; // puissance à atteindre
 /* Deux armes en une : l'arme qui reste garde ses deux attaques, et tout ce qu'on pose dessus sert aux deux.
    host, other : niveaux demandés ; f : force de la seconde attaque ; cost : ferraille */
 const MELD = { host: 5, other: 3, f: .6, cost: 90 };
@@ -305,33 +304,81 @@ const LAW = {
 const LAWS = Object.keys(LAW), law = (u, k, d = 1) => (u.laws || []).reduce((a, l) => LAW[l][k] != null ? a * LAW[l][k] : a, d), lawOn = (u, k) => (u.laws || []).some(l => LAW[l][k]);
 
 /* Carnet : des buts à remplir de voyage en voyage. v : où tu en es, n : le but, g : lueurs offertes */
+/* Compagnons : des créatures apprivoisées, achetées en lueurs. Une seule suit le voyage. m : le modèle, c : facteur de prix */
+const PET = {
+  bee:    { n: 'Abeille', m: 'frelon', v: [5, 8, 12], c: 1, s: .66, y: 24, d: v => `Pique l’ennemi le plus proche : ${v} % de tes dégâts` },
+  beetle: { n: 'Scarabée', m: 'scara', v: [8, 16, 26], c: 1, s: .5, d: v => `Ramasse le butin dans toute l’arène. Récolte +${v} %` },
+  shroom: { n: 'Mousseron', m: 'mini', v: [2, 4, 6], c: 1.2, s: .95, d: v => `Te rend ${v} vies toutes les 10 secondes` },
+  urchin: { n: 'Oursin', m: 'oursin', v: [8, 6, 4], c: 1.2, s: .68, d: v => `Repousse ce qui te serre de près, toutes les ${v} secondes` },
+  golem:  { n: 'Petit golem', m: 'golem', v: [30, 21, 14], c: 1.5, s: .46, d: v => `Encaisse un coup à ta place, toutes les ${v} secondes` },
+  flea:   { n: 'Puce savante', m: 'puce', v: [1, 2, 3], c: 1.5, s: .76, d: v => `Trouve ${v} élément${v > 1 ? 's' : ''} à la fin de chaque vague` }
+}, PETC = [300, 800, 1600], petCost = (k, l) => Math.round(PETC[l] * PET[k].c);
+/* Tenues : elles se gagnent avec les succès. n : combien il en faut. r : du plus sombre au plus clair */
+const SKIN = {
+  bonbon: { n: 10, t: 'Bonbon', r: ['#6a2a6e', '#ff6fb0', '#ffc6e4', '#ffffff'] },
+  givre:  { n: 18, t: 'Cristal', r: ['#123a78', '#2f8fe0', '#8fe4ff', '#f4fdff'] },
+  nuit:   { n: 27, t: 'Nuit', r: ['#120c28', '#40307a', '#9a78ff', '#efe6ff'] },
+  lave:   { n: 37, t: 'Lave', r: ['#2a0808', '#b82a14', '#ff8a2a', '#ffeaa0'] },
+  or:     { n: 48, t: 'Or', r: ['#5a3208', '#cf8812', '#ffc62e', '#fff6cc'] }
+};
+/* Succès. v : où on en est, n : le but, g : les lueurs. Annoncés dès qu'ils sont réussis, en plein combat aussi. */
 const GOAL = {
+  run1:   { t: 'Finir un premier voyage, gagné ou perdu', n: 1, v: s => s.runs, g: 20 },
   forge1: { t: 'Rallumer une première forge', n: 1, v: s => s.far, g: 20 },
   forge4: { t: 'Rallumer les quatre forges', n: 1, v: s => s.wins, g: 60 },
+  win5:   { t: 'Finir cinq voyages', n: 5, v: s => s.wins, g: 100 },
+  win20:  { t: 'Finir vingt voyages', n: 20, v: s => s.wins, g: 300 },
+  heat2:  { t: 'Finir un voyage en chaleur 2', n: 2, v: s => s.tide - 1, g: 60 },
+  heat4:  { t: 'Finir un voyage en chaleur 4', n: 4, v: s => s.tide - 1, g: 150 },
+  heat7:  { t: 'Finir un voyage en chaleur 7', n: 7, v: s => s.tide - 1, g: 300 },
+  heat10: { t: 'Finir un voyage en chaleur 10', n: 10, v: s => s.tide - 1, g: 600 },
   few:    { t: 'Finir le voyage avec trois armes ou moins', n: 1, v: s => s.st.few, g: 80 },
+  noel:   { t: 'Finir le voyage sans aucun élément', n: 1, v: s => s.st.noel, g: 200 },
   heros:  { t: 'Finir le voyage avec chacun des huit personnages', n: 8, v: s => s.st.with.length, g: 300 },
-  rank6:  { t: 'Porter un élément au rang VI', n: 6, v: s => s.st.rank, g: 30 },
-  rank10: { t: 'Porter un élément au rang X', n: 10, v: s => s.st.rank, g: 80 },
+  cast:   { t: 'Réunir les huit personnages', n: 8, v: s => s.heroes.length, g: 100 },
+  learn:  { t: 'Découvrir toutes les armes et améliorations', n: LEARN.length, v: s => s.known.length, g: 100 },
+  labo:   { t: 'Acheter tous les bonus permanents', n: Object.values(MUT).reduce((a, m) => a + m.max, 0), v: s => Object.values(s.mut).reduce((a, b) => a + b, 0), g: 100 },
+  pet1:   { t: 'Apprivoiser un compagnon', n: 1, v: s => Object.keys(s.pets).length, g: 40 },
+  pet3:   { t: 'Faire grandir un compagnon au niveau 3', n: 3, v: s => Math.max(0, ...Object.values(s.pets)), g: 100 },
+  pet6:   { t: 'Apprivoiser les six compagnons', n: 6, v: s => Object.keys(s.pets).length, g: 200 },
+  rank6:  { t: 'Porter une arme à la puissance 6', n: 6, v: s => s.st.rank, g: 30 },
+  rank10: { t: 'Porter une arme à la puissance 10', n: 10, v: s => s.st.rank, g: 80 },
+  p10:    { t: 'Avoir trois armes à la puissance 10', n: 3, v: s => s.st.p10, g: 200 },
+  love:   { t: 'Donner à une arme le mélange qu’elle adore', n: 1, v: s => s.st.love, g: 30 },
   lv7:    { t: 'Monter une arme au niveau 7', n: 7, v: s => s.st.lv, g: 40 },
   lv10:   { t: 'Monter une arme au niveau 10', n: 10, v: s => s.st.lv, g: 100 },
-  fus3:   { t: 'Découvrir trois alliages', n: 3, v: s => s.st.fus.length, g: 40 },
-  fus10:  { t: 'Découvrir les dix alliages', n: 10, v: s => s.st.fus.length, g: 200 },
-  form1:  { t: 'Éveiller une forme ultime', n: 1, v: s => s.st.forms.length, g: 50 },
-  form7:  { t: 'Éveiller sept formes ultimes', n: 7, v: s => s.st.forms.length, g: 150 },
-  form21: { t: 'Éveiller les vingt et une formes ultimes', n: 21, v: s => s.st.forms.length, g: 500 },
+  fus3:   { t: 'Découvrir trois mélanges', n: 3, v: s => s.st.fus.length, g: 40 },
+  fus10:  { t: 'Découvrir les dix mélanges', n: 10, v: s => s.st.fus.length, g: 200 },
+  form1:  { t: 'Transformer une arme', n: 1, v: s => s.st.forms.length, g: 50 },
+  f4:     { t: 'Porter quatre armes transformées', n: 4, v: s => s.st.f4, g: 150 },
+  form7:  { t: 'Découvrir sept transformations', n: 7, v: s => s.st.forms.length, g: 150 },
+  form21: { t: 'Découvrir les vingt et une transformations', n: 21, v: s => s.st.forms.length, g: 500 },
+  spe1:   { t: 'Lancer 200 attaques spéciales', n: 200, v: s => s.st.spe, g: 50 },
+  spe2:   { t: 'Lancer 3 000 attaques spéciales', n: 3000, v: s => s.st.spe, g: 200 },
   meld:   { t: 'Fusionner deux armes', n: 1, v: s => s.st.meld, g: 50 },
   divin:  { t: 'Obtenir une amélioration divine', n: 1, v: s => s.st.div, g: 100 },
+  rel12:  { t: 'Porter douze objets', n: 12, v: s => s.st.rel, g: 80 },
+  rich:   { t: 'Avoir 1 500 de ferraille en poche', n: 1500, v: s => s.st.rich, g: 60 },
   hit4:   { t: 'Frapper à 10 000 d’un seul coup', n: 1e4, v: s => s.st.hit, g: 40 },
   hit5:   { t: 'Frapper à 100 000 d’un seul coup', n: 1e5, v: s => s.st.hit, g: 100 },
+  hit6:   { t: 'Frapper à un million d’un seul coup', n: 1e6, v: s => s.st.hit, g: 250 },
+  top2:   { t: 'Vaincre 2 000 ennemis en un voyage', n: 2000, v: s => s.top || 0, g: 80 },
   kill5:  { t: 'Vaincre 5 000 ennemis en tout', n: 5000, v: s => s.st.kills, g: 50 },
   kill50: { t: 'Vaincre 50 000 ennemis en tout', n: 50000, v: s => s.st.kills, g: 200 },
+  combo1: { t: 'Faire une série de 100', n: 100, v: s => s.streak, g: 20 },
   combo:  { t: 'Faire une série de 400', n: 400, v: s => s.streak, g: 50 },
+  combo3: { t: 'Faire une série de 1 000', n: 1000, v: s => s.streak, g: 200 },
   pure:   { t: 'Finir vingt vagues sans être touché', n: 20, v: s => s.st.pure, g: 60 },
+  bossn:  { t: 'Vaincre un gardien sans être touché', n: 1, v: s => s.st.bossn, g: 100 },
+  ric:    { t: 'Finir une vague avec cinq vies ou moins', n: 1, v: s => s.st.ric, g: 50 },
+  rips:   { t: 'Esquiver cinquante coups au dernier moment', n: 50, v: s => s.st.rips, g: 80 },
+  solo:   { t: 'Vaincre un gardien avec une seule arme', n: 1, v: s => s.st.solo, g: 120 },
   gold10: { t: 'Attraper dix scarabées d’or', n: 10, v: s => s.st.gold, g: 60 },
   fast:   { t: 'Vaincre un gardien en moins de 15 secondes', n: 1, v: s => s.st.fast, g: 50 },
   deep40: { t: 'Atteindre la vague 40 dans les Profondeurs', n: 40, v: s => s.st.deep, g: 100 },
   deep60: { t: 'Atteindre la vague 60 dans les Profondeurs', n: 60, v: s => s.st.deep, g: 250 },
   day1:   { t: 'Jouer un Voyage du jour', n: 1, v: s => s.st.days, g: 30 },
-  day7:   { t: 'Jouer sept Voyages du jour', n: 7, v: s => s.st.days, g: 120 }
+  day7:   { t: 'Jouer sept Voyages du jour', n: 7, v: s => s.st.days, g: 120 },
+  dayp:   { t: 'Faire 3 000 points dans un Voyage du jour', n: 3000, v: s => s.st.dbest, g: 100 }
 };
-const ST0 = () => ({ few: 0, with: [], rank: 0, lv: 0, fus: [], forms: [], meld: 0, div: 0, hit: 0, kills: 0, pure: 0, gold: 0, fast: 0, deep: 0, days: 0 });
+const ST0 = () => ({ few: 0, with: [], rank: 0, lv: 0, fus: [], forms: [], meld: 0, div: 0, hit: 0, kills: 0, pure: 0, gold: 0, fast: 0, deep: 0, days: 0, noel: 0, p10: 0, love: 0, f4: 0, spe: 0, rel: 0, rich: 0, bossn: 0, ric: 0, rips: 0, solo: 0, dbest: 0 });
